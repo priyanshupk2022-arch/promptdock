@@ -1,0 +1,1611 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PromptDock — Your Personal AI Prompt Library</title>
+<style>
+  :root {
+    --bg: #f4f0e8;
+    --surface: #fffcf7;
+    --text: #1c1917;
+    --muted: #6f675f;
+    --faint: #a39b92;
+    --line: #e4ddd2;
+    --line-strong: #d4cbbf;
+    --accent: #1e4bb8;
+    --accent-dark: #163a92;
+    --accent-soft: #e8eef9;
+    --danger: #b91c1c;
+    --danger-soft: #fef2f2;
+    --danger-line: #fecaca;
+    --preview: #f7f4ee;
+    --shadow: 0 1px 0 rgba(28, 25, 23, 0.04), 0 12px 28px rgba(28, 25, 23, 0.05);
+    --sidebar: 248px;
+    --radius: 6px;
+    --serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    background-image: linear-gradient(180deg, rgba(255, 252, 247, 0.5), transparent 220px);
+    font-size: 15px;
+    line-height: 1.5;
+  }
+
+  button, input, textarea, select { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  h1, h2, p { margin: 0; }
+
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  body.lock { overflow: hidden; }
+
+  .app { display: flex; min-height: 100vh; }
+
+  .sidebar {
+    width: var(--sidebar);
+    flex: 0 0 var(--sidebar);
+    background: var(--surface);
+    border-right: 1px solid var(--line);
+    padding: 22px 14px 16px;
+    display: flex;
+    flex-direction: column;
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    z-index: 40;
+  }
+
+  .brand {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+    padding: 0 6px 4px;
+  }
+
+  .brand-name {
+    font-size: 17px;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    line-height: 1.2;
+  }
+
+  .brand-tag {
+    margin-top: 2px;
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.35;
+  }
+
+  .stats {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin: 16px 4px 8px;
+  }
+
+  .stat {
+    background: #f8fafc;
+    border: 1px solid #eef1f5;
+    border-radius: 10px;
+    padding: 10px 12px;
+  }
+
+  .stat b {
+    display: block;
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    line-height: 1.2;
+  }
+
+  .stat span {
+    display: block;
+    margin-top: 2px;
+    color: var(--muted);
+    font-size: 12px;
+  }
+
+  .nav-scroll {
+    overflow: auto;
+    flex: 1;
+    min-height: 0;
+    margin-top: 8px;
+    padding-bottom: 8px;
+  }
+
+  .nav-label {
+    margin: 14px 10px 6px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  .nav-btn {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    gap: 8px;
+    border: 0;
+    background: transparent;
+    text-align: left;
+    padding: 8px 10px;
+    border-radius: 8px;
+    color: #1e293b;
+    font-size: 14px;
+  }
+
+  .nav-btn span:first-child { min-width: 0; }
+
+  .nav-btn .count {
+    margin-left: auto;
+    color: var(--muted);
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .nav-btn:hover { background: #f8fafc; }
+
+  .nav-btn.active {
+    background: var(--surface);
+    color: var(--text);
+    font-weight: 650;
+    box-shadow: inset 2px 0 0 var(--accent);
+  }
+
+  .nav-btn.active .count { color: var(--accent); }
+
+  .sidebar-new { width: 100%; margin-top: 8px; }
+
+  .main {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .topbar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 24px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--line);
+    position: sticky;
+    top: 0;
+    z-index: 20;
+  }
+
+  .menu-btn {
+    display: none;
+    align-items: center;
+    justify-content: center;
+    width: 38px;
+    height: 38px;
+    border-radius: 8px;
+    border: 1px solid var(--line);
+    background: var(--surface);
+    flex: 0 0 auto;
+  }
+
+  .menu-btn:hover { background: #f8fafc; }
+
+  .search {
+    flex: 1 1 220px;
+    min-width: 0;
+    height: 40px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 0 12px;
+    background: #fbfcfd;
+  }
+
+  .search:focus {
+    outline: none;
+    border-color: var(--accent);
+    background: #fff;
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+  }
+
+  .content { padding: 24px 28px 48px; }
+
+  .content-head { margin-bottom: 16px; }
+
+  .content-head h1 {
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+  }
+
+  .content-head p {
+    margin-top: 2px;
+    color: var(--muted);
+    font-size: 13px;
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+    gap: 14px;
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-width: 0;
+  }
+
+  .card:hover {
+    border-color: var(--line-strong);
+    box-shadow: var(--shadow);
+  }
+
+  .card-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .card-kicker {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+  }
+
+  .badge, .chip {
+    display: inline-flex;
+    align-items: center;
+    border-radius: 999px;
+    padding: 2px 8px;
+    font-size: 11px;
+    font-weight: 650;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+  }
+
+  .badge {
+    color: #1e40af;
+    background: var(--accent-soft);
+  }
+
+  .chip {
+    color: #475569;
+    background: #f1f5f9;
+  }
+
+  .card-title {
+    margin: 8px 0 0;
+    font-size: 15.5px;
+    font-weight: 650;
+    font-weight: 650;
+    letter-spacing: -0.015em;
+    line-height: 1.35;
+    word-break: break-word;
+  }
+
+  .star {
+    border: 0;
+    background: transparent;
+    color: #cbd5e1;
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 auto;
+    padding: 0;
+  }
+
+  .star:hover { background: #f8fafc; color: #94a3b8; }
+  .star.on { color: var(--accent); }
+  .star.on:hover { color: var(--accent-dark); background: var(--accent-soft); }
+
+  .star svg { display: block; }
+  .star svg path { fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linejoin: round; }
+  .star.on svg path { fill: currentColor; }
+
+  .desc {
+    color: #475569;
+    font-size: 13.5px;
+    line-height: 1.45;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    word-break: break-word;
+  }
+
+  .preview-label {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--faint);
+    margin-bottom: 6px;
+  }
+
+  .preview {
+    margin: 0;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Courier New", monospace;
+    font-size: 12.5px;
+    line-height: 1.55;
+    background: var(--preview);
+    color: #1e293b;
+    border: 1px solid #eef1f5;
+    border-radius: 8px;
+    padding: 10px 12px;
+    white-space: pre-wrap;
+    word-break: break-word;
+    max-height: 148px;
+    overflow: auto;
+  }
+
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: auto;
+  }
+
+  .btn {
+    border-radius: 8px;
+    padding: 8px 12px;
+    font-size: 14px;
+    font-weight: 600;
+    border: 1px solid transparent;
+    line-height: 1.2;
+  }
+
+  .btn-sm { padding: 7px 10px; font-size: 13px; font-weight: 600; }
+
+  .btn-primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .btn-primary:hover { background: var(--accent-dark); border-color: var(--accent-dark); }
+
+  .btn-secondary { background: #fff; color: var(--text); border-color: var(--line); }
+  .btn-secondary:hover { background: #f8fafc; border-color: var(--line-strong); }
+
+  .btn-danger { background: #fff; color: var(--danger); border-color: var(--danger-line); }
+  .btn-danger:hover { background: var(--danger-soft); }
+
+  .icon-btn {
+    width: 32px;
+    height: 32px;
+    border: 0;
+    background: transparent;
+    border-radius: 8px;
+    color: var(--muted);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+  }
+
+  .icon-btn:hover { background: #f1f5f9; color: var(--text); }
+
+  .empty {
+    background: var(--surface);
+    border: 1px dashed #d5dbe6;
+    border-radius: var(--radius);
+    padding: 48px 20px;
+    text-align: center;
+  }
+
+  .empty h2 {
+    font-size: 16px;
+    font-weight: 650;
+    letter-spacing: -0.02em;
+  }
+
+  .empty p {
+    margin: 6px auto 0;
+    max-width: 420px;
+    color: var(--muted);
+    font-size: 14px;
+  }
+
+  .overlay { display: none; }
+
+  .modal {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+
+  .modal.is-open { display: flex; }
+
+  .backdrop {
+    position: absolute;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.42);
+  }
+
+  .dialog {
+    position: relative;
+    z-index: 1;
+    width: min(560px, 100%);
+    max-height: min(88vh, 780px);
+    overflow: auto;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    box-shadow: 0 24px 60px rgba(15, 23, 42, 0.18);
+    padding: 18px 18px 16px;
+  }
+
+  .dialog.narrow { width: min(440px, 100%); }
+
+  .dialog-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+
+  .dialog-head h2 {
+    font-size: 18px;
+    letter-spacing: -0.02em;
+    font-weight: 700;
+  }
+
+  .dialog-intro {
+    color: var(--muted);
+    font-size: 13.5px;
+    margin: -6px 0 14px;
+  }
+
+  .field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
+
+  .field label {
+    font-size: 13px;
+    font-weight: 600;
+    color: #334155;
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .hint { color: var(--muted); font-weight: 500; font-size: 12px; }
+
+  .token {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--muted);
+  }
+
+  input[type="text"], input[type="search"], textarea, select {
+    width: 100%;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: #fff;
+    padding: 9px 11px;
+  }
+
+  textarea {
+    resize: vertical;
+    min-height: 72px;
+    line-height: 1.45;
+  }
+
+  #field-content {
+    min-height: 180px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Courier New", monospace;
+    font-size: 13px;
+  }
+
+  input:focus, textarea:focus, select:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+  }
+
+  .form-error {
+    display: none;
+    margin: 0 0 12px;
+    color: var(--danger);
+    background: var(--danger-soft);
+    border: 1px solid var(--danger-line);
+    border-radius: 8px;
+    padding: 8px 10px;
+    font-size: 13px;
+  }
+
+  .form-error.visible { display: block; }
+
+  .dialog-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 4px;
+  }
+
+  .delete-copy {
+    color: #334155;
+    font-size: 14px;
+    margin-bottom: 16px;
+    word-break: break-word;
+  }
+
+  .toast {
+    position: fixed;
+    bottom: 22px;
+    left: 50%;
+    transform: translateX(-50%) translateY(8px);
+    background: #0f172a;
+    color: #fff;
+    padding: 10px 14px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    opacity: 0;
+    pointer-events: none;
+    z-index: 80;
+    transition: opacity 0.18s ease, transform 0.18s ease;
+  }
+
+  .toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+
+  @media (max-width: 840px) {
+    .menu-btn { display: inline-flex; position: relative; z-index: 45; }
+
+    .sidebar {
+      position: fixed;
+      left: 0;
+      top: 65px;
+      height: calc(100vh - 65px);
+      transform: translateX(-105%);
+      transition: transform 0.2s ease;
+      box-shadow: none;
+    }
+
+    .sidebar.open {
+      transform: translateX(0);
+      box-shadow: 12px 0 40px rgba(15, 23, 42, 0.12);
+    }
+
+    .overlay.open {
+      display: block;
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      top: 65px;
+      background: rgba(15, 23, 42, 0.35);
+      z-index: 30;
+    }
+
+    .topbar { padding: 12px 14px; }
+    .content { padding: 16px 14px 40px; }
+    .header-new span.full { display: none; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    * { transition: none !important; }
+  }
+
+  .brand-name, h1, .content-head h1, .modal h2 {
+    font-family: var(--serif);
+    font-weight: 560;
+    letter-spacing: -0.03em;
+  }
+
+  .content-head h1 { font-size: 40px; line-height: 1.05; }
+
+  .content-head .kicker {
+    margin: 0 0 6px;
+    font-size: 12px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--accent);
+    font-weight: 700;
+  }
+
+  .content-head .deck {
+    margin-top: 8px;
+    max-width: 42rem;
+    color: var(--muted);
+    font-size: 15px;
+  }
+
+  .search {
+    background: var(--bg);
+    border-color: var(--line-strong);
+    border-radius: 4px;
+  }
+
+  .chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 0 0 18px;
+  }
+
+  .chip {
+    border: 1px solid var(--line-strong);
+    background: transparent;
+    color: var(--text);
+    border-radius: 999px;
+    padding: 5px 12px;
+    font-size: 13px;
+  }
+
+  .chip:hover { background: var(--surface); }
+
+  .chip.active {
+    background: var(--text);
+    color: var(--bg);
+    border-color: var(--text);
+  }
+
+  .settings-panel {
+    max-width: 38rem;
+    border: 1px solid var(--line);
+    background: var(--surface);
+    padding: 22px 22px 8px;
+  }
+
+  .settings-panel h2 {
+    font-family: var(--serif);
+    font-size: 28px;
+    font-weight: 560;
+    margin-bottom: 8px;
+  }
+
+  .settings-panel p { color: var(--muted); margin-bottom: 12px; }
+  .settings-panel code { color: var(--text); font-size: 0.92em; }
+
+  p.hint {
+    margin: 8px 0 0;
+    color: var(--muted);
+    font-size: 13px;
+    font-weight: 400;
+  }
+
+  p.hint code { color: var(--text); }
+
+  .badge-Coding { color: #1e3a8a; background: #e7eefb; }
+  .badge-Research { color: #1c4a38; background: #e5f2eb; }
+  .badge-Business { color: #6b4423; background: #f6ecdf; }
+  .badge-Writing { color: #243044; background: #e7ebf2; }
+  .badge-Other { color: #44403c; background: #f1eeea; }
+
+  .var-count, .edited {
+    color: var(--muted);
+    font-size: 12px;
+  }
+
+  .edited { margin-top: 8px; }
+
+  .empty .btn { margin-top: 14px; }
+
+  .star svg { transition: transform 0.15s ease; }
+  .star:active svg { transform: scale(0.88); }
+  .star.on { color: var(--accent); }
+
+  .btn:active { transform: translateY(1px); }
+
+  .modal.is-open .dialog {
+    animation: dock-in 0.16s ease;
+  }
+
+  @keyframes dock-in {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: none; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .modal.is-open .dialog { animation: none; }
+    .btn:active, .star:active svg { transform: none; }
+  }
+
+  @media (max-width: 840px) {
+    .content-head h1 { font-size: 32px; }
+    .content { padding: 16px 14px 40px; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true">
+        <rect x="1" y="1" width="30" height="30" rx="4" fill="#1c1917"/>
+        <path d="M8 11h16M8 16h11M8 21h7" stroke="#f4f0e8" stroke-width="1.6" stroke-linecap="round"/>
+        <rect x="22" y="18" width="4" height="4" fill="#1e4bb8"/>
+      </svg>
+      <div>
+        <div class="brand-name">PromptDock</div>
+        <div class="brand-tag">Your Personal AI Prompt Library</div>
+      </div>
+    </div>
+
+    <div class="stats" aria-label="Library totals">
+      <div class="stat"><b id="stat-total">0</b><span>Prompts</span></div>
+      <div class="stat"><b id="stat-fav">0</b><span>Favorites</span></div>
+    </div>
+
+    <nav class="nav-scroll" aria-label="Library">
+      <div class="nav-label">Library</div>
+      <button type="button" class="nav-btn active" data-view="all">
+        <span>All prompts</span>
+        <span class="count" id="count-all">0</span>
+      </button>
+      <button type="button" class="nav-btn" data-view="favorites">
+        <span>Favorites</span>
+        <span class="count" id="count-favorites">0</span>
+      </button>
+      <button type="button" class="nav-btn" data-view="recent">
+        <span>Recent</span>
+        <span class="count" id="count-recent">0</span>
+      </button>
+      <div class="nav-label">Categories</div>
+      <button type="button" class="nav-btn" data-view="Coding">
+        <span>Coding</span>
+        <span class="count" id="count-Coding">0</span>
+      </button>
+      <button type="button" class="nav-btn" data-view="Research">
+        <span>Research</span>
+        <span class="count" id="count-Research">0</span>
+      </button>
+      <button type="button" class="nav-btn" data-view="Business">
+        <span>Business</span>
+        <span class="count" id="count-Business">0</span>
+      </button>
+      <button type="button" class="nav-btn" data-view="Writing">
+        <span>Writing</span>
+        <span class="count" id="count-Writing">0</span>
+      </button>
+      <button type="button" class="nav-btn" data-view="Other">
+        <span>Other</span>
+        <span class="count" id="count-Other">0</span>
+      </button>
+      <div class="nav-label">More</div>
+      <button type="button" class="nav-btn" data-view="settings">
+        <span>Settings</span>
+      </button>
+    </nav>
+
+    <button type="button" class="btn btn-primary sidebar-new" id="sidebar-new">New prompt</button>
+  </aside>
+
+  <div class="overlay" id="overlay"></div>
+
+  <main class="main">
+    <header class="topbar">
+      <button type="button" class="menu-btn" id="menu-btn" aria-label="Open navigation" aria-expanded="false" aria-controls="sidebar">
+        <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
+          <path d="M2 4.5h14M2 9h14M2 13.5h14" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+        </svg>
+      </button>
+      <input class="search" id="search" type="search" placeholder="Search title, content, or category" aria-label="Search prompts" autocomplete="off">
+      <button type="button" class="btn btn-primary header-new" id="header-new">New <span class="full">prompt</span></button>
+    </header>
+
+    <div class="content">
+      <div class="content-head">
+        <p class="kicker" id="view-kicker">Library</p>
+        <h1 id="view-title">All prompts</h1>
+        <p class="deck" id="view-deck">Search, copy, and keep the prompts you reuse.</p>
+        <p id="result-meta"></p>
+      </div>
+      <div class="chips" id="chips" aria-label="Filter by category">
+        <button type="button" class="chip active" data-view="all">All</button>
+        <button type="button" class="chip" data-view="Coding">Coding</button>
+        <button type="button" class="chip" data-view="Research">Research</button>
+        <button type="button" class="chip" data-view="Business">Business</button>
+        <button type="button" class="chip" data-view="Writing">Writing</button>
+        <button type="button" class="chip" data-view="Other">Other</button>
+      </div>
+      <section id="settings-panel" class="settings-panel" hidden>
+        <h2>In this browser</h2>
+        <p>Prompts are saved on this device only. They are stored under the key <code>promptdock-prompts</code> and are not uploaded.</p>
+        <p id="settings-detail"></p>
+      </section>
+      <div id="list"></div>
+    </div>
+  </main>
+</div>
+
+<div class="modal" id="editor-modal">
+  <div class="backdrop" data-close="editor"></div>
+  <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="editor-title">
+    <div class="dialog-head">
+      <h2 id="editor-title">New prompt</h2>
+      <button type="button" class="icon-btn" id="editor-close" aria-label="Close dialog">
+        <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3l10 10M13 3L3 13" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+    <form id="editor-form" novalidate>
+      <div class="field">
+        <label for="field-title">Title <span class="hint">Required</span></label>
+        <input id="field-title" type="text" maxlength="160" autocomplete="off">
+      </div>
+      <div class="field">
+        <label for="field-description">Description</label>
+        <textarea id="field-description" rows="2" maxlength="400"></textarea>
+      </div>
+      <div class="field">
+        <label for="field-category">Category</label>
+        <select id="field-category">
+          <option>Coding</option>
+          <option>Research</option>
+          <option>Business</option>
+          <option>Writing</option>
+          <option>Other</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="field-content">Content <span class="hint">Required</span></label>
+        <textarea id="field-content" rows="8" spellcheck="false" placeholder="Write the prompt. Use {{variable_name}} for fill-in fields."></textarea>
+        <p class="hint">Type <code>{{name}}</code> where a word should change. Copy will ask you to fill each name.</p>
+      </div>
+      <p id="editor-error" class="form-error" role="alert"></p>
+      <div class="dialog-actions">
+        <button type="button" class="btn btn-secondary" id="editor-cancel">Cancel</button>
+        <button type="submit" class="btn btn-primary" id="editor-save">Save prompt</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="modal" id="var-modal">
+  <div class="backdrop" data-close="vars"></div>
+  <div class="dialog narrow" role="dialog" aria-modal="true" aria-labelledby="var-title">
+    <div class="dialog-head">
+      <h2 id="var-title">Fill in variables</h2>
+      <button type="button" class="icon-btn" id="var-close" aria-label="Close dialog">
+        <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3l10 10M13 3L3 13" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+    <p class="dialog-intro" id="var-intro">This prompt has variables. Fill them in, then the completed text is copied.</p>
+    <form id="var-form" novalidate>
+      <div id="var-fields"></div>
+      <p id="var-error" class="form-error" role="alert"></p>
+      <div class="dialog-actions">
+        <button type="button" class="btn btn-secondary" id="var-cancel">Cancel</button>
+        <button type="submit" class="btn btn-primary">Copy prompt</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="modal" id="delete-modal">
+  <div class="backdrop" data-close="delete"></div>
+  <div class="dialog narrow" role="dialog" aria-modal="true" aria-labelledby="delete-title">
+    <div class="dialog-head">
+      <h2 id="delete-title">Delete this prompt?</h2>
+      <button type="button" class="icon-btn" id="delete-close" aria-label="Close dialog">
+        <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3l10 10M13 3L3 13" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+    <p class="delete-copy" id="delete-copy"></p>
+    <div class="dialog-actions">
+      <button type="button" class="btn btn-secondary" id="delete-cancel">Cancel</button>
+      <button type="button" class="btn btn-danger" id="delete-confirm">Delete</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  var STORAGE_KEY = "promptdock-prompts";
+  var CATEGORIES = ["Coding", "Research", "Business", "Writing", "Other"];
+  var VAR_RE = /\{\{\s*([A-Za-z_][A-Za-z0-9_]*)\s*\}\}/g;
+
+  var prompts = [];
+  var view = "all";
+  var search = "";
+  var editingId = null;
+  var pendingCopyId = null;
+  var pendingDeleteId = null;
+  var toastTimer = null;
+
+  var listEl = document.getElementById("list");
+  var searchEl = document.getElementById("search");
+  var sidebar = document.getElementById("sidebar");
+  var overlay = document.getElementById("overlay");
+  var menuBtn = document.getElementById("menu-btn");
+  var viewTitle = document.getElementById("view-title");
+  var resultMeta = document.getElementById("result-meta");
+  var toast = document.getElementById("toast");
+
+  var editorModal = document.getElementById("editor-modal");
+  var editorForm = document.getElementById("editor-form");
+  var editorTitle = document.getElementById("editor-title");
+  var editorError = document.getElementById("editor-error");
+  var editorSave = document.getElementById("editor-save");
+  var titleInput = document.getElementById("field-title");
+  var descInput = document.getElementById("field-description");
+  var categoryInput = document.getElementById("field-category");
+  var contentInput = document.getElementById("field-content");
+
+  var varModal = document.getElementById("var-modal");
+  var varForm = document.getElementById("var-form");
+  var varFields = document.getElementById("var-fields");
+  var varError = document.getElementById("var-error");
+  var varIntro = document.getElementById("var-intro");
+
+  var deleteModal = document.getElementById("delete-modal");
+  var deleteCopy = document.getElementById("delete-copy");
+
+  function uid() {
+    if (window.crypto && typeof crypto.randomUUID === "function") return crypto.randomUUID();
+    return Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 10);
+  }
+
+  function escapeHtml(value) {
+    return String(value)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
+  function extractVars(content) {
+    var seen = Object.create(null);
+    var ordered = [];
+    var match;
+    VAR_RE.lastIndex = 0;
+    while ((match = VAR_RE.exec(content)) !== null) {
+      if (!seen[match[1]]) {
+        seen[match[1]] = true;
+        ordered.push(match[1]);
+      }
+    }
+    return ordered;
+  }
+
+  function substitute(content, values) {
+    return String(content).replace(VAR_RE, function (full, name) {
+      if (Object.prototype.hasOwnProperty.call(values, name)) return values[name];
+      return full;
+    });
+  }
+
+  function labelize(name) {
+    var spaced = name.replace(/_/g, " ");
+    return spaced.charAt(0).toUpperCase() + spaced.slice(1);
+  }
+
+  function createSeed() {
+    var now = Date.now();
+    function item(offset, data) {
+      data.id = uid();
+      data.createdAt = now - offset;
+      data.updatedAt = now - offset;
+      return data;
+    }
+    return [
+      item(1000, {
+        title: "Code review for a pull request",
+        description: "Structured review for bugs, security, and readability.",
+        category: "Coding",
+        favorite: true,
+        content: "You are reviewing a pull request for {{project_name}}.\n\nTech stack: {{tech_stack}}\nLanguage: {{language}}\n\nReview for correctness, security, and readability. Lead with blocking issues, then list smaller nits. Quote the risky lines and suggest a concrete fix. Assume the reader maintains {{project_name}}."
+      }),
+      item(2000, {
+        title: "Explain this error",
+        description: "Turn a stack trace into a likely cause and a fix.",
+        category: "Coding",
+        favorite: false,
+        content: "I am stuck on a {{language}} error in {{project_name}}.\n\nError:\n{{error_message}}\n\nExplain the most likely cause, then give the smallest change that should fix it. Call out anything I should verify before shipping."
+      }),
+      item(3000, {
+        title: "Research briefing",
+        description: "A short briefing with agreements, gaps, and what to read next.",
+        category: "Research",
+        favorite: true,
+        content: "Prepare a research briefing on {{topic}} for {{audience}}.\n\nCover what is well established, where sources disagree, and what is still unknown. End with five specific sources or papers worth reading next, and one sentence on the limits of this summary."
+      }),
+      item(4000, {
+        title: "Compare conflicting sources",
+        description: "Side-by-side synthesis when sources disagree.",
+        category: "Research",
+        favorite: false,
+        content: "Compare the sources I paste below on the same question.\n\nList agreements, contradictions, and what is still unknown. Note the strength of each source. End with a one-paragraph synthesis a non-expert can trust, and do not invent citations."
+      }),
+      item(5000, {
+        title: "Meeting brief",
+        description: "Context, decisions, risks, and a tight agenda.",
+        category: "Business",
+        favorite: false,
+        content: "Draft a one-page brief for a meeting about {{project_name}}.\n\nAudience: {{audience}}\nGoal: {{goal}}\n\nInclude the context they need, the decisions required, the main risks, and a 30-minute agenda. Keep it direct and free of filler."
+      }),
+      item(6000, {
+        title: "Edit for clarity",
+        description: "Revise a draft without losing the original voice.",
+        category: "Writing",
+        favorite: true,
+        content: "Edit the draft below for clarity, tone, and flow. Keep my voice. Do not add claims I did not make.\n\nReturn the revised version first, then a short list of what you changed.\n\nDraft:\n{{draft}}"
+      }),
+      item(7000, {
+        title: "Plan the day",
+        description: "Sort a task list into a realistic order.",
+        category: "Other",
+        favorite: false,
+        content: "Help me plan today. I will paste my tasks below.\n\nGroup them into must-do, should-do, and can-wait. Suggest a realistic order, flag anything that depends on someone else, and keep the plan short enough to finish."
+      })
+    ];
+  }
+
+  function normalize(raw) {
+    if (!raw || typeof raw.id !== "string" || typeof raw.title !== "string" || typeof raw.content !== "string") return null;
+    return {
+      id: raw.id,
+      title: raw.title,
+      description: typeof raw.description === "string" ? raw.description : "",
+      content: raw.content,
+      category: CATEGORIES.indexOf(raw.category) !== -1 ? raw.category : "Other",
+      favorite: Boolean(raw.favorite),
+      createdAt: typeof raw.createdAt === "number" ? raw.createdAt : Date.now(),
+      updatedAt: typeof raw.updatedAt === "number" ? raw.updatedAt : (typeof raw.createdAt === "number" ? raw.createdAt : Date.now())
+    };
+  }
+
+  function loadPrompts() {
+    var raw = null;
+    try {
+      raw = localStorage.getItem(STORAGE_KEY);
+    } catch (err) {
+      raw = null;
+    }
+    if (raw === null) {
+      var seeded = createSeed();
+      persist(seeded);
+      return seeded;
+    }
+    try {
+      var parsed = JSON.parse(raw);
+      if (!Array.isArray(parsed)) return [];
+      return parsed.map(normalize).filter(Boolean);
+    } catch (err) {
+      return [];
+    }
+  }
+
+  function persist(list) {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(list || prompts));
+    } catch (err) {
+      showToast("Could not save");
+    }
+  }
+
+  function showToast(message) {
+    toast.textContent = message;
+    toast.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () {
+      toast.classList.remove("show");
+    }, 1800);
+  }
+
+  function fallbackCopy(text) {
+    var ta = document.createElement("textarea");
+    ta.value = text;
+    ta.setAttribute("readonly", "");
+    ta.style.position = "fixed";
+    ta.style.top = "0";
+    ta.style.left = "0";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.focus();
+    ta.select();
+    try {
+      ta.setSelectionRange(0, text.length);
+    } catch (err) { /* older browsers */ }
+    var ok = false;
+    try {
+      ok = document.execCommand("copy");
+    } finally {
+      document.body.removeChild(ta);
+    }
+    if (!ok) throw new Error("copy failed");
+  }
+
+  function copyText(text) {
+    function done() { showToast("Copied"); }
+    function fail() { showToast("Copy failed"); }
+    if (navigator.clipboard && window.isSecureContext && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done).catch(function () {
+        try { fallbackCopy(text); done(); } catch (err) { fail(); }
+      });
+      return;
+    }
+    try { fallbackCopy(text); done(); } catch (err) { fail(); }
+  }
+
+  function viewLabel(name) {
+    if (name === "all") return "All prompts";
+    if (name === "favorites") return "Favorites";
+    if (name === "recent") return "Recent";
+    if (name === "settings") return "Settings";
+    return name;
+  }
+
+  function viewKicker(name) {
+    if (name === "favorites") return "Starred";
+    if (name === "recent") return "Latest";
+    if (CATEGORIES.indexOf(name) !== -1) return "Category";
+    return "Library";
+  }
+
+  function viewDeck(name) {
+    if (name === "all") return "Search, copy, and keep the prompts you reuse.";
+    if (name === "favorites") return "Prompts you marked to find again.";
+    if (name === "recent") return "The five prompts you edited last.";
+    if (name === "settings") return "Prompts stay in this browser. Nothing here is uploaded.";
+    return "Prompts filed under " + name + ".";
+  }
+
+  function editedLabel(ts) {
+    var diff = Date.now() - ts;
+    if (diff < 60000) return "Edited just now";
+    if (diff < 3600000) {
+      var mins = Math.floor(diff / 60000);
+      return "Edited " + mins + (mins === 1 ? " minute ago" : " minutes ago");
+    }
+    if (diff < 86400000) {
+      var hours = Math.floor(diff / 3600000);
+      return "Edited " + hours + (hours === 1 ? " hour ago" : " hours ago");
+    }
+    if (diff < 172800000) return "Edited yesterday";
+    var d = new Date(ts);
+    var months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+    return "Edited " + months[d.getMonth()] + " " + d.getDate() + ", " + d.getFullYear();
+  }
+
+  function filteredPrompts() {
+    var q = search.trim().toLowerCase();
+    var items = prompts.filter(function (p) {
+      if (view === "favorites" && !p.favorite) return false;
+      if (view !== "all" && view !== "favorites" && view !== "recent" && view !== "settings" && p.category !== view) return false;
+      if (!q) return true;
+      var hay = [p.title, p.description, p.content, p.category].join("\n").toLowerCase();
+      return hay.indexOf(q) !== -1;
+    }).sort(function (a, b) {
+      return b.updatedAt - a.updatedAt;
+    });
+    if (view === "recent") return items.slice(0, 5);
+    return items;
+  }
+
+  function setText(id, value) {
+    var el = document.getElementById(id);
+    if (el) el.textContent = String(value);
+  }
+
+  function renderCounts() {
+    var fav = prompts.filter(function (p) { return p.favorite; }).length;
+    setText("stat-total", prompts.length);
+    setText("stat-fav", fav);
+    setText("count-all", prompts.length);
+    setText("count-favorites", fav);
+    setText("count-recent", Math.min(5, prompts.length));
+    CATEGORIES.forEach(function (category) {
+      var n = prompts.filter(function (p) { return p.category === category; }).length;
+      setText("count-" + category, n);
+    });
+    document.querySelectorAll(".nav-btn, .chip").forEach(function (btn) {
+      var on = btn.getAttribute("data-view") === view;
+      btn.classList.toggle("active", on);
+      if (on) btn.setAttribute("aria-current", "page");
+      else btn.removeAttribute("aria-current");
+    });
+  }
+
+  function emptyState(items) {
+    if (items.length) return null;
+    var q = search.trim();
+    if (q) {
+      return {
+        title: "No matching prompts",
+        body: "Nothing matches \"" + q + "\". Try another word, or switch the sidebar view.",
+        action: "clear",
+        label: "Clear search"
+      };
+    }
+    if (view === "favorites") {
+      return { title: "No favorites yet", body: "Star a prompt and it will show up here.", action: "all", label: "All prompts" };
+    }
+    if (view === "recent") {
+      return { title: "No recent prompts", body: "Prompts you edit will show up here.", action: "new", label: "New prompt" };
+    }
+    if (view !== "all") {
+      return { title: "No prompts in " + view, body: "Add a prompt in this category, or choose another view.", action: "new", label: "New prompt" };
+    }
+    return { title: "No prompts yet", body: "Create your first prompt to start the library.", action: "new", label: "New prompt" };
+  }
+
+  function starSvg() {
+    return '<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.1l2.5 5.1 5.6.8-4.1 4 1 5.6L12 15.9 6.9 18.6l1-5.6-4.1-4 5.6-.8L12 3.1z"></path></svg>';
+  }
+
+  function renderList() {
+    var settingsPanel = document.getElementById("settings-panel");
+    var chips = document.getElementById("chips");
+    var kicker = document.getElementById("view-kicker");
+    var deck = document.getElementById("view-deck");
+    kicker.textContent = viewKicker(view);
+    deck.textContent = viewDeck(view);
+    viewTitle.textContent = viewLabel(view);
+    if (view === "settings") {
+      resultMeta.textContent = "";
+      listEl.innerHTML = "";
+      listEl.hidden = true;
+      settingsPanel.hidden = false;
+      chips.hidden = true;
+      setText("settings-detail", prompts.length + (prompts.length === 1 ? " prompt is" : " prompts are") + " saved in this browser.");
+      return;
+    }
+    listEl.hidden = false;
+    settingsPanel.hidden = true;
+    chips.hidden = false;
+    var items = filteredPrompts();
+    var noun = items.length === 1 ? "prompt" : "prompts";
+    resultMeta.textContent = items.length + " " + noun;
+    var empty = emptyState(items);
+    if (empty) {
+      listEl.innerHTML = '<div class="empty"><h2>' + escapeHtml(empty.title) + '</h2><p>' + escapeHtml(empty.body) + '</p>'
+        + '<button type="button" class="btn btn-secondary" data-empty="' + empty.action + '">' + escapeHtml(empty.label) + '</button></div>';
+      return;
+    }
+    listEl.innerHTML = '<div class="grid">' + items.map(function (p) {
+      var vars = extractVars(p.content);
+      var desc = p.description
+        ? '<p class="desc">' + escapeHtml(p.description) + '</p>'
+        : "";
+      var varCount = vars.length
+        ? '<span class="var-count">' + vars.length + (vars.length === 1 ? " variable" : " variables") + '</span>'
+        : "";
+      return ''
+        + '<article class="card" data-id="' + escapeHtml(p.id) + '">'
+        +   '<div class="card-top">'
+        +     '<div class="card-kicker"><span class="badge badge-' + escapeHtml(p.category) + '">' + escapeHtml(p.category) + '</span>' + varCount + '</div>'
+        +     '<button type="button" class="star' + (p.favorite ? ' on' : '') + '" data-action="favorite" aria-pressed="' + (p.favorite ? 'true' : 'false') + '" aria-label="' + (p.favorite ? 'Remove from favorites: ' : 'Add to favorites: ') + escapeHtml(p.title) + '">' + starSvg() + '</button>'
+        +   '</div>'
+        +   '<h2 class="card-title">' + escapeHtml(p.title) + '</h2>'
+        +   desc
+        +   '<p class="edited">' + escapeHtml(editedLabel(p.updatedAt)) + '</p>'
+        +   '<div><div class="preview-label">Prompt</div><pre class="preview">' + escapeHtml(p.content) + '</pre></div>'
+        +   '<div class="actions">'
+        +     '<button type="button" class="btn btn-secondary btn-sm" data-action="copy" aria-label="Copy ' + escapeHtml(p.title) + '">Copy</button>'
+        +     '<button type="button" class="btn btn-secondary btn-sm" data-action="edit" aria-label="Edit ' + escapeHtml(p.title) + '">Edit</button>'
+        +     '<button type="button" class="btn btn-danger btn-sm" data-action="delete" aria-label="Delete ' + escapeHtml(p.title) + '">Delete</button>'
+        +   '</div>'
+        + '</article>';
+    }).join("") + '</div>';
+  }
+
+  function render() {
+    renderCounts();
+    renderList();
+  }
+
+  function anyModalOpen() {
+    return editorModal.classList.contains("is-open")
+      || varModal.classList.contains("is-open")
+      || deleteModal.classList.contains("is-open");
+  }
+
+  function syncScrollLock() {
+    document.body.classList.toggle("lock", anyModalOpen());
+  }
+
+  function closeNav() {
+    sidebar.classList.remove("open");
+    overlay.classList.remove("open");
+    menuBtn.setAttribute("aria-expanded", "false");
+    menuBtn.setAttribute("aria-label", "Open navigation");
+  }
+
+  function openNav() {
+    sidebar.classList.add("open");
+    overlay.classList.add("open");
+    menuBtn.setAttribute("aria-expanded", "true");
+    menuBtn.setAttribute("aria-label", "Close navigation");
+  }
+
+  function showError(el, message) {
+    el.textContent = message;
+    el.classList.add("visible");
+  }
+
+  function hideError(el) {
+    el.textContent = "";
+    el.classList.remove("visible");
+  }
+
+  function closeEditor() {
+    editorModal.classList.remove("is-open");
+    editingId = null;
+    syncScrollLock();
+  }
+
+  function openEditor(id) {
+    var existing = id ? prompts.filter(function (p) { return p.id === id; })[0] : null;
+    editingId = existing ? existing.id : null;
+    editorTitle.textContent = existing ? "Edit prompt" : "New prompt";
+    editorSave.textContent = existing ? "Save changes" : "Save prompt";
+    titleInput.value = existing ? existing.title : "";
+    descInput.value = existing ? existing.description : "";
+    contentInput.value = existing ? existing.content : "";
+    categoryInput.value = existing
+      ? existing.category
+      : (CATEGORIES.indexOf(view) !== -1 ? view : "Coding");
+    hideError(editorError);
+    closeVar();
+    closeDelete();
+    editorModal.classList.add("is-open");
+    syncScrollLock();
+    titleInput.focus();
+  }
+
+  function closeVar() {
+    varModal.classList.remove("is-open");
+    pendingCopyId = null;
+    syncScrollLock();
+  }
+
+  function openVarModal(prompt) {
+    var vars = extractVars(prompt.content);
+    pendingCopyId = prompt.id;
+    varIntro.textContent = "\"" + prompt.title + "\" uses " + vars.length + (vars.length === 1 ? " variable." : " variables.") + " Fill them in and the completed prompt is copied.";
+    varFields.innerHTML = vars.map(function (name) {
+      return ''
+        + '<div class="field">'
+        +   '<label for="var-' + escapeHtml(name) + '">' + escapeHtml(labelize(name)) + ' <span class="token">{{' + escapeHtml(name) + '}}</span></label>'
+        +   '<input id="var-' + escapeHtml(name) + '" data-var="' + escapeHtml(name) + '" type="text" autocomplete="off">'
+        + '</div>';
+    }).join("");
+    hideError(varError);
+    closeEditor();
+    closeDelete();
+    varModal.classList.add("is-open");
+    syncScrollLock();
+    var first = varFields.querySelector("input");
+    if (first) first.focus();
+  }
+
+  function closeDelete() {
+    deleteModal.classList.remove("is-open");
+    pendingDeleteId = null;
+    syncScrollLock();
+  }
+
+  function openDelete(id) {
+    var prompt = prompts.filter(function (p) { return p.id === id; })[0];
+    if (!prompt) return;
+    pendingDeleteId = id;
+    deleteCopy.textContent = '"' + prompt.title + '" will be removed from your library. This cannot be undone.';
+    closeEditor();
+    closeVar();
+    deleteModal.classList.add("is-open");
+    syncScrollLock();
+    document.getElementById("delete-confirm").focus();
+  }
+
+  function onEditorSubmit(event) {
+    event.preventDefault();
+    var title = titleInput.value.trim();
+    var description = descInput.value.trim();
+    var content = contentInput.value.trim();
+    var category = categoryInput.value;
+    if (!title || !content) {
+      if (!title && !content) showError(editorError, "Title and content are required.");
+      else if (!title) showError(editorError, "Title is required.");
+      else showError(editorError, "Content is required.");
+      if (!title) titleInput.focus();
+      else contentInput.focus();
+      return;
+    }
+    if (CATEGORIES.indexOf(category) === -1) {
+      showError(editorError, "Choose a category.");
+      return;
+    }
+    hideError(editorError);
+    var now = Date.now();
+    if (editingId) {
+      var current = prompts.filter(function (p) { return p.id === editingId; })[0];
+      if (!current) return;
+      current.title = title;
+      current.description = description;
+      current.content = content;
+      current.category = category;
+      current.updatedAt = now;
+    } else {
+      prompts.push({
+        id: uid(),
+        title: title,
+        description: description,
+        content: content,
+        category: category,
+        favorite: false,
+        createdAt: now,
+        updatedAt: now
+      });
+    }
+    persist();
+    closeEditor();
+    render();
+  }
+
+  function onVarSubmit(event) {
+    event.preventDefault();
+    var prompt = prompts.filter(function (p) { return p.id === pendingCopyId; })[0];
+    if (!prompt) {
+      closeVar();
+      return;
+    }
+    var values = {};
+    var missing = false;
+    var inputs = varFields.querySelectorAll("[data-var]");
+    for (var i = 0; i < inputs.length; i++) {
+      var value = inputs[i].value.trim();
+      values[inputs[i].getAttribute("data-var")] = value;
+      if (!value) missing = true;
+    }
+    if (missing) {
+      showError(varError, "Fill in every variable before copying.");
+      return;
+    }
+    var text = substitute(prompt.content, values);
+    closeVar();
+    copyText(text);
+  }
+
+  function confirmDelete() {
+    if (!pendingDeleteId) return;
+    var id = pendingDeleteId;
+    prompts = prompts.filter(function (p) { return p.id !== id; });
+    persist();
+    closeDelete();
+    render();
+  }
+
+  function toggleFavorite(id) {
+    var prompt = prompts.filter(function (p) { return p.id === id; })[0];
+    if (!prompt) return;
+    prompt.favorite = !prompt.favorite;
+    persist();
+    render();
+  }
+
+  function startCopy(id) {
+    var prompt = prompts.filter(function (p) { return p.id === id; })[0];
+    if (!prompt) return;
+    var vars = extractVars(prompt.content);
+    if (!vars.length) {
+      copyText(prompt.content);
+      return;
+    }
+    openVarModal(prompt);
+  }
+
+  listEl.addEventListener("click", function (event) {
+    var emptyBtn = event.target.closest("[data-empty]");
+    if (emptyBtn) {
+      var kind = emptyBtn.getAttribute("data-empty");
+      if (kind === "clear") {
+        search = "";
+        searchEl.value = "";
+        renderList();
+      } else if (kind === "all") {
+        view = "all";
+        render();
+      } else if (kind === "new") {
+        openEditor(null);
+      }
+      return;
+    }
+    var button = event.target.closest("[data-action]");
+    if (!button) return;
+    var card = button.closest("[data-id]");
+    if (!card) return;
+    var id = card.getAttribute("data-id");
+    var action = button.getAttribute("data-action");
+    if (action === "favorite") toggleFavorite(id);
+    else if (action === "copy") startCopy(id);
+    else if (action === "edit") openEditor(id);
+    else if (action === "delete") openDelete(id);
+  });
+
+  document.querySelectorAll(".nav-btn").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      view = btn.getAttribute("data-view");
+      closeNav();
+      render();
+    });
+  });
+
+  document.querySelectorAll(".chip").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      view = btn.getAttribute("data-view");
+      render();
+    });
+  });
+
+  searchEl.addEventListener("input", function () {
+    search = searchEl.value;
+    renderList();
+  });
+
+  document.getElementById("sidebar-new").addEventListener("click", function () {
+    closeNav();
+    openEditor(null);
+  });
+  document.getElementById("header-new").addEventListener("click", function () { openEditor(null); });
+  document.getElementById("editor-cancel").addEventListener("click", closeEditor);
+  document.getElementById("editor-close").addEventListener("click", closeEditor);
+  editorForm.addEventListener("submit", onEditorSubmit);
+
+  document.getElementById("var-cancel").addEventListener("click", closeVar);
+  document.getElementById("var-close").addEventListener("click", closeVar);
+  varForm.addEventListener("submit", onVarSubmit);
+
+  document.getElementById("delete-cancel").addEventListener("click", closeDelete);
+  document.getElementById("delete-close").addEventListener("click", closeDelete);
+  document.getElementById("delete-confirm").addEventListener("click", confirmDelete);
+
+  editorModal.addEventListener("click", function (event) {
+    if (event.target === editorModal || event.target.getAttribute("data-close") === "editor") closeEditor();
+  });
+  varModal.addEventListener("click", function (event) {
+    if (event.target === varModal || event.target.getAttribute("data-close") === "vars") closeVar();
+  });
+  deleteModal.addEventListener("click", function (event) {
+    if (event.target === deleteModal || event.target.getAttribute("data-close") === "delete") closeDelete();
+  });
+
+  menuBtn.addEventListener("click", function () {
+    if (sidebar.classList.contains("open")) closeNav();
+    else openNav();
+  });
+  overlay.addEventListener("click", closeNav);
+
+  document.addEventListener("keydown", function (event) {
+    if (event.key !== "Escape") return;
+    if (deleteModal.classList.contains("is-open")) { closeDelete(); return; }
+    if (varModal.classList.contains("is-open")) { closeVar(); return; }
+    if (editorModal.classList.contains("is-open")) { closeEditor(); return; }
+    if (sidebar.classList.contains("open")) closeNav();
+  });
+
+  prompts = loadPrompts();
+  render();
+})();
+</script>
+</body>
+</html>

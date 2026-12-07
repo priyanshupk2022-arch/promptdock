@@ -1,0 +1,3 @@
+- Task: PromptDock visual redesign of index.html, after the pattern library review.
+- Current section: Redesign is in index.html. Accessibility NOT ASSESSED. GDD alignment NOT ASSESSED. The user chose to proceed.
+- File: index.html
